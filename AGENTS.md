@@ -67,7 +67,7 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 | `src/App.tsx` | Shell: backdrop (aurora or video), masthead with the view nav and toolbar, wallpaper picker, keys 1–5 and `/` |
 | `src/store.ts` | The data store: `useSyncExternalStore` over `localStorage`, cross-tab sync, types `Task`/`Habit`/`List`, all actions and selectors, date helpers (`dayKey`, `fmt`, `startOfWeek`…) |
 | `src/parse.ts` | `parseCapture()`: chrono-node natural-language dates plus repeat rules; `nextDue()` |
-| `src/views.tsx` | Today (bento grid), Week, Month, History |
+| `src/views.tsx` | Today (bento grid, incl. the `MiniMonth` square calendar), Week, Month, History |
 | `src/widgets.tsx` | Tile, TaskRow, Capture, Alerts, Lists, Habits tracker, ReminderRows, DayTip, `useHoverTip` (portal glass tooltip) |
 | `src/health.tsx`, `src/health-data.ts` | Health tile (rings, KPIs, Today/Week tabs); metric list, goals, parsing of `/health.json` |
 | `src/calendar.ts` | One shared poller for `/events.json`; `eventsOn(day)`, `eventTime()` |

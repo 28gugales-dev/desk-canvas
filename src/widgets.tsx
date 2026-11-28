@@ -464,6 +464,12 @@ export function ReminderRows({ now }: { now: Date }) {
 
 // ---- day tip (calendar hover) ------------------------------------------------
 
+/** A day's colour: coral if something slipped, violet for today, blue ahead, mint behind. */
+export function dayTone(list: Task[], k: string) {
+  const today = dayKey(new Date())
+  return list.some((t) => !t.done && k < today) ? '--c-coral' : k === today ? '--c-violet' : k > today ? '--c-blue' : '--c-mint'
+}
+
 export function DayTip({ day, tasks, habits }: { day: Date; tasks: Task[]; habits: Habit[] }) {
   const k = dayKey(day)
   const list = tasksOn(tasks, k)
@@ -471,17 +477,9 @@ export function DayTip({ day, tasks, habits }: { day: Date; tasks: Task[]; habit
   const done = list.filter((t) => t.done).length
   const checked = habits.filter((h) => h.days.includes(k))
   const pct = list.length ? (done / list.length) * 100 : 0
-  const today = dayKey(new Date())
-  // The tip takes the day's colour: coral if something slipped, violet for today, blue ahead.
-  const tone = list.some((t) => !t.done && k < today)
-    ? '--c-coral'
-    : k === today
-      ? '--c-violet'
-      : k > today
-        ? '--c-blue'
-        : '--c-mint'
+  const tone = dayTone(list, k)
   return (
-    <div key={k} className="day-tip" style={{ '--accent': `var(${tone})` } as CSSProperties}>
+    <div className="day-tip" style={{ '--accent': `var(${tone})` } as CSSProperties}>
       <div className="kicker">{fmt(day, { weekday: 'long' })}</div>
       <div className="day-tip-date">{fmt(day, { month: 'long', day: 'numeric' })}</div>
       {list.length > 0 && (

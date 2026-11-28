@@ -27,7 +27,8 @@ Local-first: no account, no cloud, no tracking.
 <td width="50%">
 
 **Today**: a bento of everything that matters now.
-Today's events and tasks, reminders, click-to-edit lists, a weekly pulse, alerts (overdue / today / upcoming),
+Today's events and tasks, reminders, a month of squares you hover to see a day and click to add to it, click-to-edit lists, a
+weekly pulse, alerts (overdue / today / upcoming),
 Apple Health rings, and a bullet-journal habit tracker.
 
 </td>

@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   addDays,
   addTask,
@@ -16,7 +17,7 @@ import {
 } from './store.ts'
 import { HealthTile } from './health'
 import { eventsOn, eventTime, useEvents, type CalEvent } from './calendar.ts'
-import { AddInput, Alerts, Capture, DayTip, Habits, Lists, ReminderRows, TaskRow, Tile, tilt, useHoverTip } from './widgets'
+import { AddInput, Alerts, Capture, DayTip, dayTone, Habits, Lists, ReminderRows, TaskRow, Tile, tilt, useHoverTip } from './widgets'
 
 function EventList({ list }: { list: CalEvent[] }) {
   if (!list.length) return null
@@ -64,6 +65,170 @@ function ViewHead({ title, sub, nav }: { title: string; sub: string; nav?: (step
 }
 
 // ---- today ------------------------------------------------------------------
+
+/** A month of dated squares: hover one for a card of what is on it, click it to type something in. */
+function MiniMonth({ now }: { now: Date }) {
+  const { tasks } = useStore()
+  const allEvents = useEvents()
+  const [offset, setOffset] = useState(0)
+  // The last card stays mounted after closing so it can fade out.
+  const [card, setCard] = useState<{ day: Date; at: DOMRect; grid: DOMRect } | null>(null)
+  const [shown, setShown] = useState(false)
+  const placed = useRef(false)
+  const ref = useRef<HTMLDivElement>(null)
+  // One timer for both opening and closing, so the pointer can cross other squares on its way into the card.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const later = (ms: number, fn: () => void) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(fn, ms)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1)
+  const blanks = (first.getDay() + 6) % 7
+  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  const days = Array.from({ length }, (_, i) => addDays(first, i))
+  const today = dayKey(now)
+  const k = card ? dayKey(card.day) : ''
+  const list = card ? tasksOn(tasks, k) : []
+  const events = card ? eventsOn(allEvents, k) : []
+  const done = list.filter((t) => t.done).length
+
+  const typing = () => !!ref.current?.contains(document.activeElement)
+  const open = (day: Date, el: Element) => {
+    setCard({ day, at: el.getBoundingClientRect(), grid: el.parentElement!.getBoundingClientRect() })
+    setShown(true)
+  }
+  const close = () => {
+    clearTimeout(timer.current)
+    setShown(false)
+  }
+  const leave = () => later(250, () => !typing() && setShown(false))
+  const step = (s: number) => {
+    close()
+    setOffset((o) => (s === 0 ? 0 : o + s))
+  }
+  // Beside the grid, level with the square; flips left and stays on screen.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !card || !shown) {
+      placed.current = false
+      return
+    }
+    const right = card.grid.right + 10
+    const flip = right + el.offsetWidth > innerWidth - 8
+    const x = flip ? card.grid.left - el.offsetWidth - 10 : right
+    // Open in place; glide only between squares while already open.
+    el.style.transitionProperty = placed.current ? '' : 'none'
+    el.style.transformOrigin = flip ? 'top right' : 'top left'
+    el.style.translate = `${x}px ${Math.max(8, Math.min(card.at.top - 24, innerHeight - el.offsetHeight - 8))}px`
+    if (!placed.current) {
+      void el.offsetWidth
+      el.style.transitionProperty = ''
+    }
+    placed.current = true
+  })
+
+  return (
+    <Tile
+      className="a-cal ink-violet"
+      title={fmt(first, { month: 'long' })}
+      meta={
+        <span className="mc-nav">
+          <button type="button" onClick={() => step(-1)} aria-label="Previous month">
+            ←
+          </button>
+          <button type="button" onClick={() => step(0)}>
+            today
+          </button>
+          <button type="button" onClick={() => step(1)} aria-label="Next month">
+            →
+          </button>
+        </span>
+      }
+    >
+      <div className="mc">
+        <div className="mc-grid" style={{ '--rows': Math.ceil((blanks + length) / 7) } as CSSProperties}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <span key={i} className="kicker">
+              {fmt(addDays(startOfWeek(now), i), { weekday: 'narrow' })}
+            </span>
+          ))}
+          {Array.from({ length: blanks }, (_, i) => (
+            <span key={'b' + i} />
+          ))}
+          {days.map((d) => {
+            const key = dayKey(d)
+            const on = tasksOn(tasks, key)
+            const count = on.length + eventsOn(allEvents, key).length
+            const state = on.some((t) => !t.done && key < today) ? ' overdue' : count ? ' has' : ''
+            return (
+              <button
+                key={key}
+                type="button"
+                className={`mc-sq${state}${key === today ? ' today' : ''}`}
+                aria-expanded={shown && key === k}
+                aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${count} items`}
+                onPointerEnter={(e) => {
+                  const el = e.currentTarget
+                  if (!typing()) later(shown ? 120 : 60, () => open(d, el))
+                }}
+                onPointerLeave={leave}
+                onClick={(e) => {
+                  clearTimeout(timer.current)
+                  open(d, e.currentTarget)
+                  requestAnimationFrame(() => ref.current?.querySelector<HTMLInputElement>('.add-input')?.focus())
+                }}
+              >
+                {d.getDate()}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {card &&
+        createPortal(
+          <div
+            ref={ref}
+            className={`glass tip day-card${shown ? ' on' : ''}`}
+            style={{ '--accent': `var(${dayTone(list, k)})` } as CSSProperties}
+            role="dialog"
+            aria-label={fmt(card.day, { month: 'long', day: 'numeric' })}
+            aria-hidden={!shown}
+            tabIndex={-1}
+            onPointerEnter={() => clearTimeout(timer.current)}
+            onPointerLeave={leave}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && close()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return
+              ;(document.activeElement as HTMLElement | null)?.blur()
+              close()
+            }}
+          >
+            <div>
+              <div className="kicker">{fmt(card.day, { weekday: 'long' })}</div>
+              <div className="day-tip-date">{fmt(card.day, { month: 'long', day: 'numeric' })}</div>
+              {list.length > 0 && (
+                <div className="bar" aria-label={`${done} of ${list.length} done`}>
+                  <i style={{ width: `${(done / list.length) * 100}%` }} />
+                </div>
+              )}
+              <EventList list={events} />
+              <ul className="tasks">
+                {list.map((t) => (
+                  <TaskRow key={t.id} t={t} now={now} />
+                ))}
+              </ul>
+              {!list.length && !events.length && <p className="empty">Nothing planned.</p>}
+              {/* keyed by day so a half-typed entry never lands on another date */}
+              <AddInput key={k} placeholder="+ Add to this day" onAdd={(text) => addTask({ text, due: nineOn(card.day) })} />
+            </div>
+          </div>,
+          document.body,
+        )}
+    </Tile>
+  )
+}
 
 function Pulse({ now, tasks, habits }: { now: Date; tasks: Task[]; habits: Habit[] }) {
   const tip = useHoverTip()
@@ -135,6 +300,7 @@ export function Today({ now }: { now: Date }) {
       <Tile className="a-rem ink-amber" title="Reminders" meta="next up">
         <ReminderRows now={now} />
       </Tile>
+      <MiniMonth now={now} />
       <Tile className="a-lst ink-blue" title="Lists" meta="click anything to edit">
         <Lists />
       </Tile>
