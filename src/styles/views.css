@@ -1,0 +1,288 @@
+/* Week, Month and History pages. Tokens and .glass come from index.css. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+/* Week and Month take the whole screen; columns and cells scroll inside. */
+:is(.view-week, .view-month) .page {
+  height: 100%;
+}
+
+.view-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.view-head h1 {
+  margin: 6px 0 0;
+  color: var(--text-heading);
+  font: 400 clamp(2rem, 3vw, 2.7rem) / 1.05 var(--font-reading);
+  letter-spacing: -0.02em;
+}
+.pager {
+  display: flex;
+  gap: 6px;
+}
+
+/* ---- week: seven columns sharing hairlines, like a ruled page ------------- */
+.week {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.week .week-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: none;
+  transition: background-color 0.25s;
+}
+.week .week-col::before,
+.week .week-col::after {
+  content: none;
+}
+.week .week-col:hover {
+  background: color-mix(in srgb, var(--text-copy) 3%, transparent);
+}
+.week-col.today {
+  background: linear-gradient(180deg, var(--accent-wash), transparent 45%);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.week-col.today > .kicker {
+  color: var(--accent);
+}
+.week-num {
+  margin-bottom: 8px;
+  color: var(--text-heading);
+  font: 400 2.4rem/1 var(--font-reading);
+  letter-spacing: -0.02em;
+}
+.week-col .tasks {
+  flex: 1;
+}
+.week-col .task::before {
+  left: -14px;
+}
+
+/* ---- month: hairline grid, cells lift on hover ---------------------------- */
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+}
+.month-dow {
+  padding: 0 10px 8px;
+}
+.month-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  /* Shared hairlines: negative margins overlap neighbouring borders into one line. */
+  margin: 0 -1px -1px 0;
+  border: 1px solid var(--line);
+  background: var(--pane);
+  cursor: default;
+  outline: none;
+  transition:
+    transform 0.3s var(--ease),
+    scale 0.45s var(--spring),
+    border-color 0.2s,
+    box-shadow 0.35s var(--ease),
+    background-color 0.3s;
+}
+.month-cell:hover,
+.month-cell:focus-visible {
+  z-index: 2;
+  scale: 1.06;
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow:
+    var(--lift),
+    0 0 0 4px var(--accent-wash);
+}
+/* Days ahead ink in blue, today in violet; past days keep the default. */
+.month-cell.future {
+  --accent: var(--c-blue);
+  --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.month-cell.out {
+  opacity: 0.35;
+}
+.month-cell.out:hover {
+  opacity: 1;
+}
+.month-num {
+  align-self: flex-start;
+  padding: 3px 0;
+  color: var(--text-secondary);
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+/* Today: the nav's violet notched tag. */
+.month-cell.today .month-num {
+  padding: 3px 12px 3px 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%);
+}
+.month-cell .chips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.month-cell .chip {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 1px 0 1px 11px;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font: 12px/1.35 var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.month-cell .chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  background: var(--accent);
+}
+.month-cell .chip:hover {
+  color: var(--text-heading);
+}
+.month-cell .chip b {
+  margin-right: 2px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.month-cell .chip.overdue {
+  color: var(--ink-red);
+}
+.month-cell .chip.overdue::before {
+  background: var(--ink-red);
+}
+.month-cell .chip.done {
+  color: var(--text-nav);
+  text-decoration: line-through;
+}
+.month-cell .chip.done::before {
+  background: var(--text-nav);
+}
+.more {
+  padding-left: 11px;
+}
+
+/* ---- history ---------------------------------------------------------------- */
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 13px);
+  grid-auto-columns: 13px;
+  gap: 4px;
+  padding: 6px 4px;
+  overflow-x: auto;
+}
+.heat-cell {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-copy) 8%, transparent);
+  outline: none;
+  transition: scale 0.3s var(--spring), box-shadow 0.2s;
+}
+.heat-cell:hover,
+.heat-cell:focus-visible {
+  z-index: 1;
+  scale: 1.45;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.heat-cell[data-level="1"] { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.heat-cell[data-level="2"] { background: color-mix(in srgb, var(--accent) 52%, transparent); }
+.heat-cell[data-level="3"] { background: color-mix(in srgb, var(--accent) 75%, transparent); }
+.heat-cell[data-level="4"] { background: var(--accent); }
+.heat-cell.future {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.log {
+  column-gap: 40px;
+}
+@media (min-width: 900px) {
+  .log {
+    columns: 2;
+  }
+}
+.log-day {
+  margin-bottom: 20px;
+  break-inside: avoid;
+}
+.log-day > .kicker {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.habit-log {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.habit-log .pip {
+  margin-left: 3px;
+}
+
+@media (max-width: 900px), (max-height: 700px) {
+  :is(.view-week, .view-month) .main {
+    overflow: auto;
+  }
+  :is(.view-week, .view-month) .page {
+    height: auto;
+  }
+  .week .week-col {
+    min-height: 320px;
+  }
+  .month {
+    grid-template-rows: auto repeat(var(--weeks), minmax(64px, 1fr));
+  }
+  .month-cell .chips {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .month-cell,
+  .heat-cell {
+    transition: none;
+  }
+  .month-cell:hover,
+  .month-cell:focus-visible,
+  .heat-cell:hover {
+    scale: none;
+  }
+}

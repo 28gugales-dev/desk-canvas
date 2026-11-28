@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desk Canvas</title>
+    <!-- Theme before first paint, so a light board never flashes dark. -->
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('desk-canvas:theme') || 'dark'
+        document.documentElement.dataset.bg = localStorage.getItem('desk-canvas:bg') || 'live'
+        const wall = localStorage.getItem('desk-canvas:wall')
+        if (wall) document.documentElement.dataset.wall = wall
+      } catch {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,1090 @@
+/* Today bento and the widgets inside it. Tokens and .glass come from index.css. */
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  counter-reset: tile;
+}
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; }
+.span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+
+/* Today: one screen. Capture on top, three stacks in the middle, the habit month along the bottom.
+   In a stack tiles keep their natural height; the last one fills what is left, so nothing is padded out. */
+.today-bento {
+  height: 100%;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
+  /* row 2 sizes to the taller of Today/Lists (capped), row 3 takes the rest */
+  grid-template-rows: auto fit-content(42%) minmax(0, 1fr) minmax(30%, auto); /* habits gets at least 30% */
+  grid-template-areas:
+    "cap cap cap"
+    "tod lst hlt"
+    "rem pul alr"
+    "hab hab hab";
+}
+/* Shorter screens (laptops): habits takes only its natural height, so reminders and pulse keep room. */
+@media (max-height: 1100px) {
+  .today-bento {
+    grid-template-rows: auto fit-content(40%) minmax(0, 1fr) auto;
+  }
+}
+.a-cap { grid-area: cap; }
+.a-hab { grid-area: hab; }
+.a-tod { grid-area: tod; }
+.a-rem { grid-area: rem; }
+.a-lst { grid-area: lst; }
+.a-pul { grid-area: pul; }
+.a-alr { grid-area: alr; }
+.a-hlt { grid-area: hlt; }
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.today-bento .tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.stack > .tile:not(:last-child) {
+  flex: 0 0 auto;
+  max-height: 62%;
+}
+/* Basis 0: the filler only gets what the natural-height tiles above it leave. */
+.stack > .tile:last-child {
+  flex: 1 1 0;
+}
+.tile-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.capture-tile .tile-body {
+  overflow: visible;
+}
+.a-hab .tile-body {
+  display: flex;
+  flex-direction: column;
+}
+/* Habit rows stretch to fill the tile (up to a comfortable height), so the tracker uses its 30%. */
+.a-hab .tracker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.a-hab .tr-row:not(.tr-head) {
+  flex: 1 1 27px;
+  max-height: 64px;
+}
+.a-hab .tr-cell {
+  height: auto;
+  min-height: 27px;
+}
+
+/* Tiles: hairline frame with corner ticks just outside it, like the site's note frame. */
+.tile {
+  position: relative;
+  padding: 14px 18px 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  --t: var(--tick);
+  background:
+    linear-gradient(var(--t), var(--t)) 0 0 / 9px 1px,
+    linear-gradient(var(--t), var(--t)) 0 0 / 1px 9px,
+    linear-gradient(var(--t), var(--t)) 100% 0 / 9px 1px,
+    linear-gradient(var(--t), var(--t)) 100% 0 / 1px 9px,
+    linear-gradient(var(--t), var(--t)) 0 100% / 9px 1px,
+    linear-gradient(var(--t), var(--t)) 0 100% / 1px 9px,
+    linear-gradient(var(--t), var(--t)) 100% 100% / 9px 1px,
+    linear-gradient(var(--t), var(--t)) 100% 100% / 1px 9px;
+  background-repeat: no-repeat;
+  transition: inset 0.35s var(--spring);
+}
+/* Hover = a Figma selection, like sohamg.dev: ticks spread and go violet, a size label hangs below. */
+.tile {
+  transition: border-color 0.25s;
+}
+.tile:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.tile:hover::before {
+  inset: -8px;
+  --t: var(--accent);
+}
+.tile:not(.capture-tile)::after {
+  content: attr(data-size);
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  z-index: 3;
+  translate: -50% 50%;
+  padding: 2px 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 500 9.5px/1.25 var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.85;
+  transition: opacity 0.2s, scale 0.35s var(--spring);
+}
+.tile:hover::after {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Inked tiles: one colour, washing in from the top-left over a see-through pane.
+   No backdrop blur: the aurora is already soft, and re-blurring it every frame costs GPU on a wallpaper. */
+.tile[class*="ink-"] {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background:
+    radial-gradient(140% 110% at 0% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 65%),
+    var(--pane);
+}
+.tile[class*="ink-"] .tile-head {
+  border-image: linear-gradient(90deg, var(--accent), var(--line) 45%) 1;
+}
+.tile[class*="ink-"] .tile-head::before {
+  color: var(--accent);
+}
+
+/* Numbered head, like the site's lists: "01  Today ............ 2/5 DONE" */
+.tile-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.tile-head::before {
+  counter-increment: tile;
+  content: counter(tile, decimal-leading-zero);
+  color: var(--text-nav);
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.tile-head h2 {
+  margin: 0;
+  color: var(--text-heading);
+  font: 400 1.3rem/1.2 var(--font-reading);
+  letter-spacing: -0.01em;
+}
+.tile-head .kicker {
+  margin-left: auto;
+}
+
+/* ---- capture --------------------------------------------------------------- */
+.capture-tile {
+  padding: 0;
+  border: 0;
+  background: none;
+  z-index: 10;
+}
+.capture-tile::before {
+  content: none;
+}
+.capture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+  transition: border-color 0.25s;
+}
+.capture:focus-within {
+  border-color: var(--accent);
+}
+.capture-icon {
+  color: var(--accent);
+  font-size: 14px;
+}
+#capture {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  padding: 0;
+  color: var(--text-heading);
+  font: 400 1.35rem/1.3 var(--font-reading);
+}
+.capture-preview {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  animation: pop-in 0.26s var(--spring);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.capture-preview .chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text-secondary);
+  font: 13px/1.3 var(--font-ui);
+}
+.capture-preview .chip.strong {
+  color: var(--text-heading);
+  background: var(--accent-wash);
+}
+.capture-preview .chip.warn {
+  color: var(--ink-red);
+  background: color-mix(in srgb, var(--ink-red) 12%, transparent);
+}
+.capture-preview .enter {
+  margin-left: auto;
+}
+
+/* ---- task rows ------------------------------------------------------------- */
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.task {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto 16px;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.task:first-child {
+  border-top: 0;
+}
+/* Hover: the violet bar and wash the site gives the open note. */
+.task::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -20px;
+  background: linear-gradient(90deg, var(--accent-wash), transparent 70%);
+  box-shadow: inset 2px 0 0 var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.task:hover::before {
+  opacity: 1;
+}
+.task input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.task-text {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font: 16px/1.45 var(--font-reading);
+  text-overflow: ellipsis;
+}
+.task.done .task-text {
+  color: var(--text-nav);
+  text-decoration: line-through;
+}
+.task.overdue .task-text {
+  color: var(--ink-red);
+}
+.task-meta {
+  display: flex;
+  gap: 8px;
+  color: var(--text-nav);
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.x {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text-nav);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.task:hover .x,
+.habit-name:hover .x,
+.x:focus-visible {
+  opacity: 1;
+}
+.x:hover {
+  color: var(--ink-red);
+}
+
+.add-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 0 2px;
+  border: 0;
+  border-top: 1px dashed var(--line);
+  outline: none;
+  background: none;
+  color: var(--text-copy);
+  font: 500 10.5px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.add-input:focus {
+  border-top-color: var(--accent);
+  text-transform: none;
+  letter-spacing: 0;
+  font: 16px/1.45 var(--font-reading);
+}
+.kicker.sub {
+  margin: 18px 0 4px;
+}
+.empty {
+  margin: 4px 0;
+  color: var(--text-nav);
+  font: italic 15px/1.5 var(--font-reading);
+}
+.count {
+  color: var(--accent);
+}
+
+/* ---- alerts ---------------------------------------------------------------- */
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.alert-group > .kicker {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.alert-group.overdue > .kicker,
+.alert-group.overdue .count {
+  color: var(--ink-red);
+}
+.alert-group.today {
+  --accent: var(--c-violet);
+}
+.alert-group.upcoming {
+  --accent: var(--c-blue);
+}
+
+/* ---- lists ------------------------------------------------------------------ */
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px 28px;
+  align-items: start;
+}
+/* Each list writes in its own pen, cycling the palette. */
+.list { --accent: var(--c-blue); }
+.list:nth-of-type(6n + 2) { --accent: var(--c-mint); }
+.list:nth-of-type(6n + 3) { --accent: var(--c-coral); }
+.list:nth-of-type(6n + 4) { --accent: var(--c-amber); }
+.list:nth-of-type(6n + 5) { --accent: var(--c-pink); }
+.list:nth-of-type(6n + 6) { --accent: var(--c-violet); }
+.list {
+  --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.list-head::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  align-self: center;
+  background: var(--accent);
+}
+.list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--accent);
+}
+.list-name {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  padding: 0;
+  color: var(--text-heading);
+  font: 400 1.15rem/1.3 var(--font-reading);
+}
+.list-head:hover .x,
+.list-head .x.armed {
+  opacity: 1;
+}
+.list-add,
+.list-new {
+  border: 0;
+  background: none;
+  color: var(--text-nav);
+  font: 500 10.5px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.list-add {
+  padding: 8px 0 0;
+}
+.list-new {
+  min-height: 110px;
+  border: 1px dashed var(--line);
+}
+.list-add:hover,
+.list-new:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.x.armed {
+  opacity: 1;
+  color: var(--ink-red);
+  font: 500 9.5px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- habit tracker: a bullet-journal month, rows are habits, columns are days -- */
+.tracker {
+  min-width: max-content;
+}
+.tr-row {
+  display: grid;
+  grid-template-columns: 160px repeat(var(--n), minmax(22px, 1fr)) 48px;
+  align-items: stretch;
+}
+.tr-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+.tr-head > .kicker {
+  align-self: end;
+  padding-bottom: 6px;
+}
+.tr-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0 6px;
+  border-left: 1px solid var(--line);
+}
+.tr-day b {
+  color: var(--text-secondary);
+  font: 500 10.5px/1 var(--font-mono);
+}
+.tr-day i {
+  color: var(--text-nav);
+  font: 500 9px/1 var(--font-mono);
+  font-style: normal;
+  text-transform: uppercase;
+}
+.tr-day.now b,
+.tr-day.now i {
+  color: var(--accent);
+}
+/* Each habit row inks its x's in a different pen. */
+.tr-row:not(.tr-head) { --accent: var(--c-violet); }
+.tr-row:not(.tr-head):nth-child(6n + 3) { --accent: var(--c-blue); }
+.tr-row:not(.tr-head):nth-child(6n + 4) { --accent: var(--c-mint); }
+.tr-row:not(.tr-head):nth-child(6n + 5) { --accent: var(--c-coral); }
+.tr-row:not(.tr-head):nth-child(6n + 6) { --accent: var(--c-amber); }
+.tr-row:not(.tr-head):nth-child(6n + 1) { --accent: var(--c-pink); }
+.tr-row {
+  --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.tr-row .habit-name::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+/* Mondays start a week: a darker rule, like the pen lines in a journal. */
+.tr-row > .wk {
+  border-left-color: var(--tick);
+}
+.now {
+  background: var(--accent-wash);
+}
+.tr-row .habit-name {
+  padding-right: 10px;
+  border-top: 1px solid var(--line);
+}
+.habit-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.habit-name input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font: 15px/1.6 var(--font-reading);
+  text-overflow: ellipsis;
+}
+.tr-cell {
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--accent);
+  font: 700 17px/1 var(--hand);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.tr-cell:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.tr-cell.now {
+  background: var(--accent-wash);
+}
+.tr-cell:disabled {
+  cursor: default;
+}
+/* Hand-drawn x: stamped in with a little overshoot, each at its own slant. */
+.tr-cell.on {
+  animation: stamp 0.35s var(--spring);
+  rotate: -4deg;
+}
+.tr-cell.on:nth-child(3n) { rotate: 5deg; }
+.tr-cell.on:nth-child(4n + 1) { rotate: -9deg; }
+@keyframes stamp {
+  from {
+    scale: 1.9;
+    opacity: 0;
+  }
+}
+.tr-row > .streak {
+  align-self: center;
+  text-align: right;
+}
+.tr-add {
+  max-width: 300px;
+}
+
+/* ---- reminders: rows with a date block ------------------------------------ */
+.reminders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reminder {
+  --accent: var(--c-blue);
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 16px;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 10px 9px 0;
+  border-top: 1px solid var(--line);
+  transition: background-color 0.2s;
+}
+.reminder:first-child {
+  border-top: 0;
+}
+.reminder.today {
+  --accent: var(--c-violet);
+}
+.reminder.today .reminder-date b {
+  color: var(--accent);
+}
+.reminder.overdue {
+  --accent: var(--c-coral);
+}
+.reminder:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+}
+/* The date as plain type: serif day over a grey mono month. No box, no colour. */
+.reminder-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.reminder-date b {
+  color: var(--text-heading);
+  font: 400 1.5rem/1 var(--font-reading);
+  letter-spacing: -0.02em;
+}
+.reminder-date .kicker {
+  font-size: 9px;
+}
+.reminder-main p {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: var(--text-copy);
+  font: 15.5px/1.35 var(--font-reading);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reminder.overdue .reminder-main .kicker {
+  color: var(--ink-red);
+}
+.reminder input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* ---- pulse ----------------------------------------------------------------- */
+.pulse {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 22px;
+  height: 100%;
+}
+.pulse > .bars {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  height: auto;
+  min-height: 70px;
+  margin-top: 0;
+}
+.big-num {
+  color: var(--text-heading);
+  font: 400 4.6rem/0.9 var(--font-reading);
+  letter-spacing: -0.03em;
+}
+.bars {
+  display: flex;
+  gap: 6px;
+  height: 96px;
+  margin-top: 18px;
+}
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+.bar-track {
+  position: relative;
+  width: 100%;
+  height: max(3px, var(--h));
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text-copy) 10%, transparent);
+  transition: height 0.4s var(--ease), background-color 0.2s;
+}
+.bar-track i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--accent);
+}
+.bar-col:hover .bar-track {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.bar-col.now .kicker {
+  color: var(--accent);
+}
+
+/* ---- day tip (inside the glass .tip) --------------------------------------- */
+.tip.glass {
+  background: var(--glass-fill);
+}
+.day-tip {
+  width: 270px;
+  padding: 14px 16px 12px;
+  border-radius: var(--glass-radius);
+  background: radial-gradient(ellipse 95% 85% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%);
+}
+.day-tip > .kicker {
+  color: var(--accent);
+}
+.day-tip-date {
+  margin: 4px 0 12px;
+  color: var(--text-heading);
+  font: 400 1.5rem/1.1 var(--font-reading);
+  letter-spacing: -0.01em;
+}
+.day-tip .bar {
+  height: 3px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--soft);
+}
+.day-tip .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: draw 0.6s var(--ease);
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.day-tip ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day-tip li {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  animation: rise 0.35s var(--ease) backwards;
+}
+.day-tip li:nth-child(2) { animation-delay: 30ms; }
+.day-tip li:nth-child(3) { animation-delay: 60ms; }
+.day-tip li:nth-child(4) { animation-delay: 90ms; }
+.day-tip li:nth-child(n + 5) { animation-delay: 120ms; }
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+.pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+li.overdue .pip {
+  background: var(--ink-red);
+}
+li.done .pip {
+  background: var(--text-nav);
+}
+.tip-text {
+  overflow: hidden;
+  color: var(--text-copy);
+  font: 14px/1.35 var(--font-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+li.done .tip-text {
+  color: var(--text-nav);
+  text-decoration: line-through;
+}
+.tip-habits {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1100px), (max-height: 760px) {
+  .bento > [class*="span-"] {
+    grid-column: span 12;
+  }
+  .today-bento {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .stack {
+    display: contents;
+  }
+  .today-bento .tile-body {
+    overflow: visible;
+  }
+  .a-hab .tile-body {
+    max-height: none;
+    overflow-x: auto;
+  }
+  .view-today .main {
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile::before,
+  .tile::after,
+  .task::before,
+  .reminder,
+  .bar-track {
+    transition: none;
+  }
+  .capture-preview,
+  .tr-cell.on,
+  .day-tip .bar i,
+  .day-tip li {
+    animation: none;
+  }
+}
+
+/* Narrow Alerts column: date and repeat sit under the task instead of squeezing it. */
+.alerts .task {
+  grid-template-columns: 14px minmax(0, 1fr) 16px;
+  row-gap: 2px;
+}
+.alerts .task-meta {
+  grid-column: 2;
+  grid-row: 2;
+}
+.alerts .task .x {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* ---- health ------------------------------------------------------------------ */
+.health-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.health-tabs > .kicker {
+  margin-left: auto;
+}
+:is(.health-tabs, .metric-chips) button {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-nav);
+  font: 500 10.5px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+:is(.health-tabs, .metric-chips) button:hover {
+  color: var(--text-copy);
+}
+:is(.health-tabs, .metric-chips) button.on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text-heading);
+}
+/* The Health tile fills its row: the ring grows with the tile's height, the week chart takes what's left. */
+.a-hlt .tile-body {
+  display: flex;
+  flex-direction: column;
+}
+.health-today {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 22px;
+  min-height: 0;
+}
+.rings {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 120px;
+  max-height: 240px;
+  max-width: 42%; /* leave the numbers room on narrow tiles */
+  aspect-ratio: 1;
+}
+.rings svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* rings start at 12 o'clock */
+  overflow: visible;
+}
+.ring {
+  cursor: pointer;
+  outline: none;
+}
+.ring circle {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.ring-track {
+  stroke: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.ring-fill {
+  stroke: var(--accent);
+  transition: stroke-dasharray 0.8s var(--ease), stroke-width 0.2s var(--spring);
+}
+.ring:is(:hover, :focus-visible) circle {
+  stroke-width: 10;
+}
+.rings-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.rings-center b {
+  color: var(--text-heading);
+  font: 400 clamp(1.5rem, 2vw, 2.2rem)/1 var(--font-reading);
+}
+.rings-center .kicker {
+  font-size: 9px;
+}
+.kpis {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kpis button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.kpis button:hover {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.kpis .kicker {
+  overflow: hidden;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpis b {
+  color: var(--text-heading);
+  font: 400 1.3rem/1.2 var(--font-reading);
+}
+.kpis small,
+.day-tip-date small {
+  color: var(--text-nav);
+  font: 500 10px var(--font-mono);
+}
+.metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.health-bars {
+  flex: 1;
+  height: auto;
+  min-height: 110px;
+  margin-top: 12px;
+}
+.health-empty p {
+  margin: 0 0 4px;
+  color: var(--text-copy);
+  font: 400 1.05rem var(--font-reading);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-fill {
+    transition: none;
+  }
+}
+
+/* Calendar events: a coloured bar in lists, a chip in the month grid, a dot in the day tip. */
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--text-copy);
+  font: 400 0.95rem/1.3 var(--font-reading);
+}
+.event-bar {
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--ev);
+}
+.event-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event .kicker {
+  margin-left: auto;
+  flex: none;
+}
+.month-cell .chip.event-chip {
+  border-left: 2px solid var(--ev);
+  padding-left: 9px;
+}
+.month-cell .chip.event-chip::before {
+  content: none;
+}
+.tip-events {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.tip-events li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+}
+.tip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ev);
+}
