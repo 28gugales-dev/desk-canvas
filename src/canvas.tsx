@@ -191,6 +191,16 @@ function Board() {
     }
   }, [])
 
+  // Edited on another screen: take its copy, so this one doesn't save over it.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      const next = e.key === NODES_KEY && read<CardNode[]>(NODES_KEY)
+      if (next) setNodes(next)
+    }
+    addEventListener('storage', sync)
+    return () => removeEventListener('storage', sync)
+  }, [setNodes])
+
   useEffect(() => {
     const t = setTimeout(
       () => write(NODES_KEY, nodes.map(({ measured, selected, dragging, resizing, ...n }) => n)),

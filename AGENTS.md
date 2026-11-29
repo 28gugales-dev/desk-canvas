@@ -13,7 +13,7 @@ network calls except `localhost`.
 ```
 iPhone Shortcut ──iCloud Drive──┐
 macOS Calendar (EventKit) ──────┤  DeskCanvas.app (Swift, menu bar, LaunchAgent dev.desk-canvas.wallpaper)
-                                │   • borderless window just above desktop level, full main screen, all Spaces
+                                │   • one borderless window per screen, just above desktop level, all Spaces
                                 │   • WKWebView → http://localhost:4747
                                 │   • every 5 min: copies health.json, exports events.json  ─┐
                                 ▼                                                             ▼
@@ -102,6 +102,8 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 
 ## macOS gotchas (learned the hard way)
 
+- **Screens.** One window and web view per screen, sharing one data store. Anything saved to `localStorage` that both
+  boards show needs a `storage` listener, or one screen saves over the other.
 - **Window level.** The board window sits at `CGWindowLevelForKey(.desktopWindow) + 1`. Other live-wallpaper apps
   (e.g. "livewall") draw at exactly the desktop level and would cover it when clicked. It must stay below
   `.desktopIconWindow`.

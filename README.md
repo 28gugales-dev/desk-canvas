@@ -121,7 +121,7 @@ flowchart LR
 - A **React 19 + TypeScript** app (Vite) is the board. Everything you add lives in the web view's local storage.
 - A **small Python server** (Python ships with macOS) serves it on `localhost` only, with the byte-range support
   WebKit needs for video.
-- A **~200-line Swift app** puts a borderless `WKWebView` just above the desktop layer, on every Space, and exports
+- A **~200-line Swift app** puts a borderless `WKWebView` just above the desktop layer, on every screen and Space, and exports
   your calendar and Health numbers for the board. Two LaunchAgents keep both running.
 
 ## Develop

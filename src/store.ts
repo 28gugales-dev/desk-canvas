@@ -115,7 +115,7 @@ function set(fn: (s: State) => State) {
   emit()
 }
 
-// Same board open in Plash and a browser tab: keep them in step.
+// Same board open on two screens (or in a browser tab): keep them in step.
 addEventListener('storage', (e) => {
   if (e.key === KEY) {
     state = load()

@@ -31,15 +31,24 @@ const typing = (el: EventTarget | null) =>
 /** A saved preference mirrored onto <html data-*> so CSS can react; index.html applies it before paint. */
 function usePref(key: string, attr: string, fallback: string) {
   const [value, setValue] = useState(() => document.documentElement.dataset[attr] ?? fallback)
-  const set = (next: string) => {
+  const show = (next: string) => {
     if (next) document.documentElement.dataset[attr] = next
     else delete document.documentElement.dataset[attr]
+    setValue(next)
+  }
+  // Changed by the board on another screen.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => e.key === key && show(e.newValue ?? fallback)
+    addEventListener('storage', sync)
+    return () => removeEventListener('storage', sync)
+  })
+  const set = (next: string) => {
+    show(next)
     try {
       localStorage.setItem(key, next)
     } catch {
       // not saved, still switches
     }
-    setValue(next)
   }
   return [value, set] as const
 }

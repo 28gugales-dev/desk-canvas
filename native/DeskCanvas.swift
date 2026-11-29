@@ -1,7 +1,7 @@
 // DeskCanvas: shows the board (http://localhost:4747) as the desktop wallpaper.
 //
-// Wallpaper mode: a borderless window just above the system's desktop level, on every Space, that takes the mouse
-// and keyboard directly. Finder's desktop icons are turned off (`defaults write com.apple.finder CreateDesktop false`),
+// Wallpaper mode: on each screen, a borderless window just above the system's desktop level, on every Space, that takes
+// the mouse and keyboard directly. Finder's desktop icons are turned off (`defaults write com.apple.finder CreateDesktop false`),
 // otherwise their invisible full-screen layer would catch every click first.
 // Edit mode (menu bar → Edit board): the window rises just above the desktop icons and takes clicks and
 // typing. Switching to any other app drops it back to wallpaper mode.
@@ -81,8 +81,7 @@ final class BoardWindow: NSWindow {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
-  private var window: BoardWindow!
-  private var web: WKWebView!
+  private var windows: [BoardWindow] = [] // one per screen
   private var status: NSStatusItem!
   private var editItem: NSMenuItem!
   private var editing = false
@@ -94,21 +93,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.setActivationPolicy(.accessory) // menu bar only, no Dock icon
-
-    let config = WKWebViewConfiguration()
-    config.mediaTypesRequiringUserActionForPlayback = [] // the wallpaper video autoplays
-    config.websiteDataStore = .default() // keeps the board's saved data between launches
-
-    web = WKWebView(frame: .zero, configuration: config)
-    web.navigationDelegate = self
-    web.load(URLRequest(url: boardURL))
-
-    window = BoardWindow(contentRect: screenFrame(), styleMask: .borderless, backing: .buffered, defer: false)
-    window.contentView = web
-    window.backgroundColor = .black
-    window.hasShadow = false
-    window.isReleasedWhenClosed = false
-    window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
 
     let menu = NSMenu()
     editItem = menu.addItem(withTitle: "Edit board", action: #selector(toggleEdit), keyEquivalent: "e")
@@ -127,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
       self, selector: #selector(otherAppActivated(_:)),
       name: NSWorkspace.didActivateApplicationNotification, object: nil)
 
-    setEditing(false)
+    screensChanged()
 
     copyHealth()
     exportEvents()
@@ -139,31 +123,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: eventStore, queue: .main) { _ in exportEvents() }
   }
 
-  /// The screen with the menu bar; the board covers all of it.
-  private func screenFrame() -> NSRect {
-    NSScreen.screens.first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+  /// The boards share one data store, so a change on one screen shows on the others.
+  private func makeWindow() -> BoardWindow {
+    let config = WKWebViewConfiguration()
+    config.mediaTypesRequiringUserActionForPlayback = [] // the wallpaper video autoplays
+    config.websiteDataStore = .default() // keeps the board's saved data between launches
+
+    let web = WKWebView(frame: .zero, configuration: config)
+    web.navigationDelegate = self
+    web.load(URLRequest(url: boardURL))
+
+    let window = BoardWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+    window.contentView = web
+    window.backgroundColor = .black
+    window.hasShadow = false
+    window.isReleasedWhenClosed = false
+    window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+    return window
   }
 
   private func setEditing(_ on: Bool) {
     editing = on
     editItem.state = on ? .on : .off
-    window.ignoresMouseEvents = false
-    window.level = on ? editLevel : wallpaperLevel
-    if on {
-      NSApp.activate(ignoringOtherApps: true)
-      window.makeKeyAndOrderFront(nil)
-    } else {
+    if on { NSApp.activate(ignoringOtherApps: true) }
+    for window in windows {
+      window.ignoresMouseEvents = false
+      window.level = on ? editLevel : wallpaperLevel
       window.orderFrontRegardless() // this menu bar app is rarely active, and plain orderFront needs it to be
     }
+    // Typing goes to the board on the screen the pointer is on.
+    if on { (windows.first { $0.frame.contains(NSEvent.mouseLocation) } ?? windows.first)?.makeKey() }
   }
 
   @objc private func toggleEdit() { setEditing(!editing) }
   @objc private func reload() {
     copyHealth()
     exportEvents()
-    web.load(URLRequest(url: boardURL))
+    for window in windows { (window.contentView as? WKWebView)?.load(URLRequest(url: boardURL)) }
   }
-  @objc private func screensChanged() { window.setFrame(screenFrame(), display: true) }
+
+  /// Matches the windows to the screens, at launch and whenever one is plugged, unplugged or resized.
+  @objc private func screensChanged() {
+    let screens = NSScreen.screens
+    while windows.count > screens.count { windows.removeLast().close() }
+    while windows.count < screens.count { windows.append(makeWindow()) }
+    for (window, screen) in zip(windows, screens) { window.setFrame(screen.frame, display: true) }
+    setEditing(editing)
+  }
 
   @objc private func otherAppActivated(_ note: Notification) {
     let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
@@ -172,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
   // The local server may still be starting at login: retry until the board loads.
   func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.reload() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak webView] in webView?.load(URLRequest(url: boardURL)) }
   }
 }
 
