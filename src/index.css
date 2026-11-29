@@ -2,12 +2,13 @@
 @import './styles/views.css';
 @import './styles/canvas.css';
 
-/* sohamg.dev in dark mode: flat warm-black page, faint dot grid, Iowan for words, mono for labels and numbers,
+/* sohamg.dev in dark mode: flat warm-black page, faint dot grid, Amphi's Bricolage Grotesque for words (thin and tight
+   when large), mono for labels and numbers,
    hairline frames with corner ticks, violet only for what is picked. One glass (Amphi's) on things that
    float: hover tips and the capture preview. */
 :root {
-  --font-reading: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-reading: 'Bricolage Grotesque Variable', ui-sans-serif, -apple-system, sans-serif;
+  --font-ui: var(--font-reading);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --bg: #1e1e1f;
   --surface: #2a2a2b;
@@ -85,6 +86,7 @@ body {
   background: var(--bg);
   color: var(--text-copy);
   font-family: var(--font-reading);
+  font-weight: 300;
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -241,7 +243,7 @@ button {
   border: 0;
   background: none;
   color: var(--text-secondary);
-  font: 400 14px/1.2 var(--font-ui);
+  font: 300 14px/1.2 var(--font-ui);
   cursor: pointer;
   transition: color 0.2s;
 }
@@ -268,8 +270,8 @@ button {
 }
 .masthead .day {
   color: var(--text-heading);
-  font: 400 clamp(2.2rem, 3.2vw, 3.2rem) / 1 var(--font-reading);
-  letter-spacing: -0.025em;
+  font: 200 clamp(2.2rem, 3.2vw, 3.2rem) / 1 var(--font-reading);
+  letter-spacing: -0.045em;
   margin-top: 0.45rem;
 }
 .tools {
@@ -556,7 +558,7 @@ button {
   border: 0;
   background: none;
   color: var(--text-secondary);
-  font: 12.5px/1.2 var(--font-ui);
+  font: 300 12.5px/1.2 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -670,14 +672,6 @@ button {
 }
 :root[data-wall] .tr-head {
   background: transparent;
-}
-/* Tiles sit straight on the wallpaper; a soft glow keeps their text readable. The header stays plain (no glow). */
-:root[data-wall]:not([data-theme="light"]) .tile {
-  /* centred glows only (no offset drop shadow): a tight one for crisp glyphs, a wide one that darkens just behind the words */
-  text-shadow: 0 0 2px rgb(0 0 0 / 0.45), 0 0 8px rgb(0 0 0 / 0.4), 0 0 22px rgb(0 0 0 / 0.35);
-}
-:root[data-wall][data-theme="light"] .tile {
-  text-shadow: 0 0 1px rgb(255 255 255 / 0.6), 0 0 10px rgb(255 255 255 / 0.7), 0 0 26px rgb(255 255 255 / 0.5);
 }
 :root[data-wall] :is(.toolbar button, .pager button) {
   border-color: transparent;

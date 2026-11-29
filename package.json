@@ -17,6 +17,7 @@
     "capture-docs": "node scripts/capture-docs.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@xyflow/react": "^13.0.3",
     "chrono-node": "^2.10.3",
     "react": "^19.3.1",

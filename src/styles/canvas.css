@@ -30,8 +30,8 @@
   background: none;
   outline: none;
   color: var(--accent);
-  font: 400 1.6rem/1.1 var(--font-reading);
-  letter-spacing: -0.01em;
+  font: 200 1.6rem/1.1 var(--font-reading);
+  letter-spacing: -0.045em;
 }
 .section-title::placeholder {
   color: color-mix(in srgb, var(--accent) 50%, transparent);
@@ -97,7 +97,7 @@
   outline: none;
   cursor: text;
   color: var(--text-secondary);
-  font: 13px/1.4 var(--font-reading);
+  font: 300 13px/1.4 var(--font-reading);
 }
 
 /* Project card: 16:10 cover, then kicker, title, body and link. */

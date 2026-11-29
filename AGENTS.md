@@ -87,12 +87,12 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 
 - pnpm only (lockfile). No new dependencies for a few lines of code.
 - 2-space indent, single quotes, no semicolons, `type` imports. Comments explain *why*, one line.
-- Design language: Iowan Old Style serif for reading text, mono uppercase kickers, hairline frames, accent violet
+- Design language: Bricolage Grotesque (bundled; weight 300, 200 and tight when large) for reading text, mono uppercase kickers, hairline frames, accent violet
   `#8d7fff` (dark) / `#5b4be0` (light), palette `--c-violet/blue/mint/coral/amber/pink`. Use the tokens in
   `src/index.css`; don't hard-code colours.
 - With a wallpaper (`:root[data-wall]`): no panels or borders. Each block gets a feathered `backdrop-filter` halo
-  that's a blur with no tint, so it never darkens the video. Text readability comes from centred text-shadow glows
-  on tiles. Never stack blur layers. Avoid `backdrop-filter` on anything that moves (canvas cards) because it's
+  that's a blur with no tint, so it never darkens the video. No text shadows or glows around letters. Never stack
+  blur layers. Avoid `backdrop-filter` on anything that moves (canvas cards) because it's
   recomputed over the video every frame.
 - Respect `prefers-reduced-motion`.
 - New `localStorage` keys use the `desk-canvas:` prefix. One-time migrations or seeds are pure functions plus a flag

@@ -19,8 +19,8 @@
 .view-head h1 {
   margin: 6px 0 0;
   color: var(--text-heading);
-  font: 400 clamp(2rem, 3vw, 2.7rem) / 1.05 var(--font-reading);
-  letter-spacing: -0.02em;
+  font: 200 clamp(2rem, 3vw, 2.7rem) / 1.05 var(--font-reading);
+  letter-spacing: -0.045em;
 }
 .pager {
   display: flex;
@@ -68,8 +68,8 @@
 .week-num {
   margin-bottom: 8px;
   color: var(--text-heading);
-  font: 400 2.4rem/1 var(--font-reading);
-  letter-spacing: -0.02em;
+  font: 200 2.4rem/1 var(--font-reading);
+  letter-spacing: -0.045em;
 }
 .week-col .tasks {
   flex: 1;
@@ -159,7 +159,7 @@
   background: none;
   overflow: hidden;
   color: var(--text-secondary);
-  font: 12px/1.35 var(--font-ui);
+  font: 300 12px/1.35 var(--font-ui);
   text-align: left;
   white-space: nowrap;
   text-overflow: ellipsis;
