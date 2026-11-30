@@ -46,6 +46,8 @@
 .a-hab { grid-area: hab; }
 .a-tod { grid-area: tod; }
 .a-rem { grid-area: rem; }
+/* Stage Manager's recent-apps strip covers the left edge mid-screen; the wallpaper app passes ?stage when it shows. */
+:root[data-stage] .a-rem { margin-left: 150px; }
 .a-cal { grid-area: cal; }
 .a-lst { grid-area: lst; }
 .a-pul { grid-area: pul; }
@@ -61,6 +63,14 @@
 .plan .task-text b {
   display: block;
   color: var(--accent);
+}
+.plan-tip {
+  max-width: 300px;
+}
+.plan-tip p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font: 300 14px/1.45 var(--font-reading);
 }
 .plan-note {
   margin: 8px 0 4px;

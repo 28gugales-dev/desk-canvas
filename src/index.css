@@ -229,10 +229,6 @@ button {
   height: 100%;
   padding-left: 16px;
 }
-/* Stage Manager's recent-apps strip sits over the left edge; the wallpaper app passes ?stage when it is shown. */
-:root[data-stage] .shell {
-  padding-left: 176px;
-}
 .views {
   display: flex;
   align-items: center;

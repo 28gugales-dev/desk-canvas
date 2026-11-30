@@ -106,7 +106,7 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 - **Screens.** One window and web view per screen, sharing one data store. Anything saved to `localStorage` that both
   boards show needs a `storage` listener, or one screen saves over the other.
 - **Stage Manager.** Its recent-apps strip covers the board's left edge. The Swift app loads the board with `?stage`
-  when Stage Manager is on with recent apps shown, and the board adds a left gutter. Toggling it needs a Reload.
+  when Stage Manager is on with recent apps shown, and the board moves Reminders (the tile under it) right. Toggling it needs a Reload.
 - **Links.** `target="_blank"` links open in the default browser (the app's `WKUIDelegate`); a plain link would replace
   the board in the wallpaper.
 - **Window level.** The board window sits at `CGWindowLevelForKey(.desktopWindow) + 1`. Other live-wallpaper apps
