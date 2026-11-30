@@ -166,8 +166,9 @@ button {
   transition-delay: 0s;
 }
 
-/* Tilt toward the cursor; tilt() in widgets.tsx sets the vars. :where() keeps it at zero specificity. */
-:where(.month-cell) {
+/* Tilt toward the cursor; tilt() in widgets.tsx sets the vars. :where() keeps it at zero specificity.
+   Hovered cell only: a 3D transform on every cell makes each its own layer, and scrolling the month stutters. */
+:where(.month-cell:hover) {
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }
 
@@ -608,7 +609,7 @@ button {
 /* Feathered blur: a pseudo-element behind the block, masked to fade out on all four sides.
    The fade is wide and S-curved (eased stops, not a straight ramp) and sits mostly outside the content,
    so there is no visible edge and neighbouring halos melt into each other. */
-:root[data-wall] :is(.tile:not(.capture-tile), .capture, .week, .month)::before {
+:root[data-wall] :is(.tile:not(.capture-tile), .capture, .week, .month-wrap)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -627,7 +628,7 @@ button {
     linear-gradient(180deg, transparent, rgb(0 0 0 / 0.1) calc(var(--f) * 0.2), rgb(0 0 0 / 0.35) calc(var(--f) * 0.4), rgb(0 0 0 / 0.65) calc(var(--f) * 0.6), rgb(0 0 0 / 0.9) calc(var(--f) * 0.8), #000 var(--f), #000 calc(100% - var(--f)), rgb(0 0 0 / 0.9) calc(100% - var(--f) * 0.8), rgb(0 0 0 / 0.65) calc(100% - var(--f) * 0.6), rgb(0 0 0 / 0.35) calc(100% - var(--f) * 0.4), rgb(0 0 0 / 0.1) calc(100% - var(--f) * 0.2), transparent);
   mask-composite: intersect;
 }
-:root[data-wall] :is(.week, .month) {
+:root[data-wall] :is(.week, .month-wrap) {
   position: relative;
 }
 /* Halos reach past the screen edge; clip them so the page never gains a scrollbar. */
@@ -636,7 +637,7 @@ button {
 }
 
 /* No panels: blocks lose their boxes, frames, washes and hover labels. */
-:root[data-wall] :is(.tile:not(.capture-tile), .week, .month, .capture) {
+:root[data-wall] :is(.tile:not(.capture-tile), .week, .month-wrap, .capture) {
   border-color: transparent;
   border-radius: 0;
   background: none;

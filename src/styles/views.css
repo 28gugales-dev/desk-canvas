@@ -87,16 +87,23 @@
 .month-dow {
   padding: 0 10px 8px;
 }
-/* One scroll of weeks, five on screen, snapping to a week edge. */
+/* The wrapper holds the wallpaper halo, so it stays put while the weeks scroll. */
+.month-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+/* One scroll of weeks, five on screen; Month() eases the wheel. */
 .month {
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: start;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   container-type: size;
-  scroll-snap-type: y proximity;
   scrollbar-width: none;
 }
 .month-cell {
@@ -134,11 +141,9 @@
   --accent: var(--c-blue);
   --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
 }
-.month-cell.out {
-  opacity: 0.35;
-}
-.month-cell.out:hover {
-  opacity: 1;
+/* Days outside the month in view fade: Month() writes that rule for the current month. */
+.month.scrolling .month-cell {
+  pointer-events: none;
 }
 .month-num {
   align-self: flex-start;
@@ -157,7 +162,6 @@
 .month-cell {
   /* cqh here, on the cells: the grid's own row sizes can't query itself */
   height: calc(100cqh / 5);
-  scroll-snap-align: start;
 }
 .month-cell .chips {
   display: flex;
@@ -283,7 +287,7 @@
   .week .week-col {
     min-height: 320px;
   }
-  .month {
+  .month-wrap {
     height: 60vh;
     flex: none;
   }

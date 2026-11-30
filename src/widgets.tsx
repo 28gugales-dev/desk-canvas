@@ -111,16 +111,18 @@ export function useHoverTip() {
   const quiet = useRef(0)
   const hide = () => {
     quiet.current = performance.now() + 200
+    if (!shown.current) return
     clearTimeout(closing.current)
     shown.current = false
     setOpen(false)
   }
-  const bind = (render: () => ReactNode) => ({
+  // One bind for the tip's life (it only touches refs and state setters), so memoized lists can take it.
+  const [bind] = useState(() => (render: () => ReactNode) => ({
     onPointerEnter: (e: PointerEvent) => performance.now() > quiet.current && show(e.currentTarget, render),
     onPointerLeave: close,
     onFocus: (e: FocusEvent<Element>) => show(e.currentTarget, render),
     onBlur: close,
-  })
+  }))
 
   const node = createPortal(
     <div ref={ref} className={`glass tip${open ? ' on' : ''}`} role="tooltip" aria-hidden={!open}>

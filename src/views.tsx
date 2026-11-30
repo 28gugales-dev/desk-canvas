@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   addDays,
@@ -364,6 +364,73 @@ export function Week({ now }: { now: Date }) {
 
 // ---- month ------------------------------------------------------------------
 
+// The ~600 day cells, memoized: scrolling across a month changes only the title and one dimming rule,
+// so a fast multi-notch scroll never re-renders the grid mid-glide.
+const MonthGrid = memo(function MonthGrid({
+  cells,
+  today,
+  tasks,
+  habits,
+  events: allEvents,
+  bind,
+}: {
+  cells: Date[]
+  today: string
+  tasks: Task[]
+  habits: Habit[]
+  events: CalEvent[]
+  bind: ReturnType<typeof useHoverTip>['bind']
+}) {
+  return (
+    <>
+      {cells.map((d) => {
+        const k = dayKey(d)
+        const list = tasksOn(tasks, k)
+        const evs = eventsOn(allEvents, k)
+        return (
+          <div
+            key={k}
+            data-day={k}
+            data-m={d.getFullYear() * 12 + d.getMonth()}
+            className={`month-cell${k === today ? ' today' : ''}${k > today ? ' future' : ''}${list.length || evs.length ? ' has' : ''}`}
+            tabIndex={0}
+            {...tilt(6)}
+            {...bind(() => <DayTip day={d} tasks={tasks} habits={habits} />)}
+          >
+            <span className="month-num">{d.getDate() === 1 ? fmt(d, { month: 'short', day: 'numeric' }) : d.getDate()}</span>
+            <div className="chips">
+              {evs.slice(0, 3).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="chip event-chip"
+                  tabIndex={-1}
+                  style={{ '--ev': e.color } as CSSProperties}
+                  title={e.location || undefined}
+                >
+                  <b>{eventTime(e)}</b> {e.title}
+                </button>
+              ))}
+              {list.slice(0, Math.max(0, 3 - evs.length)).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`chip${t.done ? ' done' : k < today ? ' overdue' : ''}`}
+                  onClick={() => toggleTask(t.id)}
+                  title={t.done ? 'Mark not done' : 'Mark done'}
+                >
+                  {timeOf(t) && <b>{timeOf(t)}</b>} {t.text}
+                </button>
+              ))}
+              {evs.length + list.length > 3 && <span className="kicker more">+{evs.length + list.length - 3} more</span>}
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
+})
+
 // Months either side of today that the Month view lays out as one scroll of weeks.
 const MONTHS_BACK = 6
 const MONTHS_AHEAD = 12
@@ -378,22 +445,73 @@ export function Month({ now }: { now: Date }) {
   const [focus, setFocus] = useState(home) // the month in the middle of the view: title and dimming follow it
   const gridStart = startOfWeek(new Date(home.getFullYear(), home.getMonth() - MONTHS_BACK, 1))
   const last = new Date(home.getFullYear(), home.getMonth() + MONTHS_AHEAD + 1, 0)
-  const cells = Array.from({ length: Math.ceil((last.getTime() - gridStart.getTime()) / 864e5 / 7 + 1) * 7 }, (_, i) =>
-    addDays(gridStart, i),
+  const weeks = Math.ceil((last.getTime() - gridStart.getTime()) / 864e5 / 7 + 1)
+  const startKey = dayKey(gridStart)
+  const cells = useMemo(
+    () => Array.from({ length: weeks * 7 }, (_, i) => addDays(new Date(startKey + 'T00:00'), i)),
+    [startKey, weeks],
   )
+  const quietTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
+  // Eased scrolling, like the canvas zoom: the wheel and the arrows move a goal and the view glides toward it.
+  // A mouse wheel steps ~100 px a tick; gliding hides the steps. Our own float position, since scrollTop rounds.
+  const anim = useRef({ goal: 0, pos: 0, raf: 0 })
+  const glide = (top: number) => {
+    const el = scroller.current
+    if (!el) return
+    const a = anim.current
+    a.goal = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, top))
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.scrollTop = a.goal
+      return
+    }
+    if (a.raf) return
+    a.pos = el.scrollTop
+    const step = () => {
+      const d = a.goal - a.pos
+      if (Math.abs(d) < 0.5) {
+        el.scrollTop = a.goal
+        a.raf = 0
+        return
+      }
+      a.pos += d * 0.16 // settles in about 300 ms
+      el.scrollTop = a.pos
+      a.raf = requestAnimationFrame(step)
+    }
+    a.raf = requestAnimationFrame(step)
+  }
   const scrollTo = (month: Date, smooth: boolean) => {
     const el = scroller.current
     const cell = el?.querySelector<HTMLElement>(`[data-day="${dayKey(month)}"]`)
     if (!el || !cell) return
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    el.scrollTo({ top: cell.offsetTop, behavior: smooth && !reduce ? 'smooth' : 'instant' })
+    if (smooth) glide(cell.offsetTop)
+    else el.scrollTop = cell.offsetTop
   }
   useLayoutEffect(() => scrollTo(home, false), []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const a = anim.current
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return // pinch zoom stays the browser's
+      e.preventDefault()
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1 // lines or pages to pixels
+      glide((a.raf ? a.goal : el.scrollTop) + e.deltaY * unit)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      cancelAnimationFrame(a.raf)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onScroll = () => {
     tip.hide()
     const el = scroller.current
+    // No hover while the weeks move: cells passing under the cursor would each pop, lift and tilt.
+    el?.classList.add('scrolling')
+    clearTimeout(quietTimer.current)
+    quietTimer.current = setTimeout(() => el?.classList.remove('scrolling'), 160)
     const rows = el?.children
     if (!el || !rows || rows.length < 8) return
     const rowH = (rows[7] as HTMLElement).offsetTop - (rows[0] as HTMLElement).offsetTop
@@ -420,51 +538,11 @@ export function Month({ now }: { now: Date }) {
           </div>
         ))}
       </div>
-      <div className="month" ref={scroller} onScroll={onScroll}>
-        {cells.map((d) => {
-          const k = dayKey(d)
-          const list = tasksOn(tasks, k)
-          const evs = eventsOn(allEvents, k)
-          const out = d.getMonth() !== focus.getMonth()
-          return (
-            <div
-              key={k}
-              data-day={k}
-              className={`month-cell${out ? ' out' : ''}${k === today ? ' today' : ''}${k > today ? ' future' : ''}${list.length || evs.length ? ' has' : ''}`}
-              tabIndex={0}
-              {...tilt(6)}
-              {...tip.bind(() => <DayTip day={d} tasks={tasks} habits={habits} />)}
-            >
-              <span className="month-num">{d.getDate() === 1 ? fmt(d, { month: 'short', day: 'numeric' }) : d.getDate()}</span>
-              <div className="chips">
-                {evs.slice(0, 3).map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    className="chip event-chip"
-                    tabIndex={-1}
-                    style={{ '--ev': e.color } as CSSProperties}
-                    title={e.location || undefined}
-                  >
-                    <b>{eventTime(e)}</b> {e.title}
-                  </button>
-                ))}
-                {list.slice(0, Math.max(0, 3 - evs.length)).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`chip${t.done ? ' done' : k < today ? ' overdue' : ''}`}
-                    onClick={() => toggleTask(t.id)}
-                    title={t.done ? 'Mark not done' : 'Mark done'}
-                  >
-                    {timeOf(t) && <b>{timeOf(t)}</b>} {t.text}
-                  </button>
-                ))}
-                {evs.length + list.length > 3 && <span className="kicker more">+{evs.length + list.length - 3} more</span>}
-              </div>
-            </div>
-          )
-        })}
+      <style>{`.month-cell:not([data-m="${focus.getFullYear() * 12 + focus.getMonth()}"]):not(:hover) { opacity: 0.35 }`}</style>
+      <div className="month-wrap">
+        <div className="month" ref={scroller} onScroll={onScroll}>
+          <MonthGrid cells={cells} today={today} tasks={tasks} habits={habits} events={allEvents} bind={tip.bind} />
+        </div>
       </div>
       {tip.node}
     </div>
