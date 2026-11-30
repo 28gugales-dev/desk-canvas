@@ -32,3 +32,6 @@ public/wallpapers/
 
 # Personal project screenshots used on the author's own canvas
 public/projects/
+
+# Your own daily plan for the Plan tile (personal)
+public/plan.json

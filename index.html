@@ -12,6 +12,7 @@
         document.documentElement.dataset.bg = localStorage.getItem('desk-canvas:bg') || 'live'
         const wall = localStorage.getItem('desk-canvas:wall')
         if (wall) document.documentElement.dataset.wall = wall
+        if (new URLSearchParams(location.search).has('stage')) document.documentElement.dataset.stage = ''
       } catch {
         document.documentElement.dataset.theme = 'dark'
       }

@@ -25,7 +25,15 @@
   grid-template-areas:
     "cap cap cap cap cap cap cap cap cap cap cap cap"
     "tod tod tod tod lst lst lst lst lst hlt hlt hlt"
-    "rem rem cal cal cal pul pul pul pul alr alr alr"
+    "rem rem rem cal cal cal pul pul pul pul alr alr"
+    "hab hab hab hab hab hab hab hab hab hab hab hab";
+}
+/* With a plan file, the Plan tile takes room from Lists. */
+.today-bento:has(.a-pln) {
+  grid-template-areas:
+    "cap cap cap cap cap cap cap cap cap cap cap cap"
+    "tod tod tod tod lst lst pln pln pln hlt hlt hlt"
+    "rem rem rem cal cal cal pul pul pul pul alr alr"
     "hab hab hab hab hab hab hab hab hab hab hab hab";
 }
 /* Shorter screens (laptops): habits takes only its natural height, so reminders and pulse keep room. */
@@ -43,6 +51,29 @@
 .a-pul { grid-area: pul; }
 .a-alr { grid-area: alr; }
 .a-hlt { grid-area: hlt; }
+.a-pln { grid-area: pln; }
+.plan .task {
+  align-items: start;
+}
+.plan .task input[type="checkbox"] {
+  margin-top: 5px;
+}
+.plan .task-text b {
+  display: block;
+  color: var(--accent);
+}
+.plan-note {
+  margin: 8px 0 4px;
+  color: var(--text-nav);
+  font: 300 14px/1.4 var(--font-reading);
+}
+.plan-link {
+  color: var(--text-nav);
+  text-decoration: none;
+}
+.plan-link:hover {
+  color: var(--accent);
+}
 .stack {
   display: flex;
   flex-direction: column;

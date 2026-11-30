@@ -70,6 +70,7 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 | `src/views.tsx` | Today (bento grid, incl. the `MiniMonth` square calendar), Week, Month, History |
 | `src/widgets.tsx` | Tile, TaskRow, Capture, Alerts, Lists, Habits tracker, ReminderRows, DayTip, `useHoverTip` (portal glass tooltip) |
 | `src/health.tsx`, `src/health-data.ts` | Health tile (rings, KPIs, Today/Week tabs); metric list, goals, parsing of `/health.json` |
+| `src/plan.tsx` | Plan tile: today's block and daily steps from `public/plan.json` (gitignored, personal; no file, no tile). Ticks live in the store |
 | `src/calendar.ts` | One shared poller for `/events.json`; `eventsOn(day)`, `eventTime()` |
 | `src/canvas.tsx`, `src/cards.tsx` | React Flow board: note / todo / image / project / section nodes, eased wheel zoom, section drag-carry, paste/drop images |
 | `src/wallpapers.ts` | Loads `public/wallpapers/index.json` |
@@ -104,6 +105,10 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 
 - **Screens.** One window and web view per screen, sharing one data store. Anything saved to `localStorage` that both
   boards show needs a `storage` listener, or one screen saves over the other.
+- **Stage Manager.** Its recent-apps strip covers the board's left edge. The Swift app loads the board with `?stage`
+  when Stage Manager is on with recent apps shown, and the board adds a left gutter. Toggling it needs a Reload.
+- **Links.** `target="_blank"` links open in the default browser (the app's `WKUIDelegate`); a plain link would replace
+  the board in the wallpaper.
 - **Window level.** The board window sits at `CGWindowLevelForKey(.desktopWindow) + 1`. Other live-wallpaper apps
   (e.g. "livewall") draw at exactly the desktop level and would cover it when clicked. It must stay below
   `.desktopIconWindow`.

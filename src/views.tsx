@@ -16,6 +16,7 @@ import {
   type Task,
 } from './store.ts'
 import { HealthTile } from './health'
+import { PlanTile } from './plan'
 import { eventsOn, eventTime, useEvents, type CalEvent } from './calendar.ts'
 import { AddInput, Alerts, Capture, DayTip, dayTone, Habits, Lists, ReminderRows, TaskRow, Tile, tilt, useHoverTip } from './widgets'
 
@@ -307,6 +308,7 @@ export function Today({ now }: { now: Date }) {
       <Tile className="a-pul ink-mint" title="Pulse" meta="this week">
         <Pulse now={now} tasks={tasks} habits={habits} />
       </Tile>
+      <PlanTile now={now} className="a-pln" />
       <HealthTile now={now} className="a-hlt" />
       <Tile className="a-alr ink-coral" title="Alerts" meta={b.overdue.length ? `${b.overdue.length} overdue` : 'all clear'}>
         <Alerts now={now} />

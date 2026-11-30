@@ -148,6 +148,12 @@ function mockFeeds() {
     '/health.json': JSON.stringify(health),
     '/events.json': JSON.stringify({ updated: new Date().toISOString(), events }),
     '/wallpapers/index.json': JSON.stringify([{ file: 'demo.mp4', name: 'Aurora (demo)' }]),
+    '/plan.json': JSON.stringify({
+      title: 'Plan',
+      days: [{ text: 'Weekly review', time: '15 min' }, { text: 'Practice a talk out loud', time: '10 min' }, { text: 'Write one page', time: '20 min' }, { text: 'Build something small', time: '30 min' }, { text: 'Email one person', time: '10 min' }, null, { text: 'Work on an application', time: '45 min' }],
+      daily: [{ text: 'Read 20 pages', time: '20 min' }, { text: 'Plan tomorrow', time: '5 min' }],
+      note: 'Tonight: one thing you did well.',
+    }),
   }
 }
 
@@ -189,7 +195,7 @@ await send('Page.enable')
 await send('Runtime.enable')
 // The wallpaper list is needed from the first load: an empty list would make the app drop the saved wallpaper.
 let mocks = { '/wallpapers/index.json': JSON.stringify([{ file: 'demo.mp4', name: 'Aurora (demo)' }]) }
-await send('Fetch.enable', { patterns: [{ urlPattern: '*health.json*' }, { urlPattern: '*events.json*' }, { urlPattern: '*/wallpapers/*' }] })
+await send('Fetch.enable', { patterns: [{ urlPattern: '*health.json*' }, { urlPattern: '*events.json*' }, { urlPattern: '*plan.json*' }, { urlPattern: '*/wallpapers/*' }] })
 listeners.add(async (msg) => {
   if (msg.method !== 'Fetch.requestPaused') return
   const { requestId, request } = msg.params

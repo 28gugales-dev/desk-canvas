@@ -10,7 +10,12 @@ import Cocoa
 import EventKit
 import WebKit
 
-let boardURL = URL(string: "http://localhost:4747/")!
+// ?stage tells the board to leave room for Stage Manager's recent-apps strip on the left. Read at each (re)load.
+var boardURL: URL {
+  let wm = UserDefaults(suiteName: "com.apple.WindowManager")
+  let strip = wm?.bool(forKey: "GloballyEnabled") == true && wm?.bool(forKey: "AutoHide") != true
+  return URL(string: "http://localhost:4747/" + (strip ? "?stage" : ""))!
+}
 
 // Apple Health: the iPhone Shortcut (HEALTH.md) saves today's numbers to iCloud Drive, either in a DeskCanvas folder or
 // in Shortcuts' own folder (the only place it can save without asking). This app copies the newer one next to the board
@@ -80,7 +85,7 @@ final class BoardWindow: NSWindow {
   override var canBecomeMain: Bool { true }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
   private var windows: [BoardWindow] = [] // one per screen
   private var status: NSStatusItem!
   private var editItem: NSMenuItem!
@@ -131,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = self
+    web.uiDelegate = self
     web.load(URLRequest(url: boardURL))
 
     let window = BoardWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
@@ -174,6 +180,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
   @objc private func otherAppActivated(_ note: Notification) {
     let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
     if editing, app?.processIdentifier != ProcessInfo.processInfo.processIdentifier { setEditing(false) }
+  }
+
+  // Links that open a new tab (target="_blank") go to the default browser instead of replacing the board.
+  func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+               for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+    if let url = navigationAction.request.url { NSWorkspace.shared.open(url) }
+    return nil
   }
 
   // The local server may still be starting at login: retry until the board loads.

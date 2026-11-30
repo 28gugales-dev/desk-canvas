@@ -14,7 +14,7 @@ export type Task = {
 export type Habit = { id: string; name: string; days: string[] } // days: YYYY-MM-DD
 export type ListItem = { id: string; text: string; done: boolean }
 export type List = { id: string; name: string; items: ListItem[] }
-type State = { tasks: Task[]; habits: Habit[]; lists: List[] }
+type State = { tasks: Task[]; habits: Habit[]; lists: List[]; plan?: Record<string, string[]> } // plan: day → items ticked
 
 const KEY = 'desk-canvas:data'
 
@@ -182,6 +182,12 @@ export const toggleHabit = (id: string, day: string) =>
       h.id !== id ? h : { ...h, days: h.days.includes(day) ? h.days.filter((d) => d !== day) : [...h.days, day] },
     ),
   }))
+
+export const togglePlan = (day: string, item: string) =>
+  set((s) => {
+    const done = s.plan?.[day] ?? []
+    return { ...s, plan: { ...s.plan, [day]: done.includes(item) ? done.filter((x) => x !== item) : [...done, item] } }
+  })
 
 // ---- lists ------------------------------------------------------------------
 const mapList = (id: string, fn: (l: List) => List) =>
