@@ -79,15 +79,25 @@
 }
 
 /* ---- month: hairline grid, cells lift on hover ---------------------------- */
-.month {
+.month-dows {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
-  flex: 1;
-  min-height: 0;
+  margin-bottom: -14px;
 }
 .month-dow {
   padding: 0 10px 8px;
+}
+/* One scroll of weeks, five on screen, snapping to a week edge. */
+.month {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  container-type: size;
+  scroll-snap-type: y proximity;
+  scrollbar-width: none;
 }
 .month-cell {
   position: relative;
@@ -143,6 +153,11 @@
   background: var(--accent);
   color: var(--accent-ink);
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%);
+}
+.month-cell {
+  /* cqh here, on the cells: the grid's own row sizes can't query itself */
+  height: calc(100cqh / 5);
+  scroll-snap-align: start;
 }
 .month-cell .chips {
   display: flex;
@@ -269,7 +284,8 @@
     min-height: 320px;
   }
   .month {
-    grid-template-rows: auto repeat(var(--weeks), minmax(64px, 1fr));
+    height: 60vh;
+    flex: none;
   }
   .month-cell .chips {
     display: none;

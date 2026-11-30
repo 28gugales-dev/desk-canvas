@@ -35,3 +35,6 @@ public/projects/
 
 # Your own daily plan for the Plan tile (personal)
 public/plan.json
+
+# Calendars to hide on the board (personal)
+public/calendars.json

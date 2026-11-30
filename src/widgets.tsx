@@ -61,51 +61,64 @@ export const tilt = (max = 2) => ({
 })
 
 /**
- * A glass tip that follows the cursor, flips at the screen edges and fades between targets.
- * Keyboard focus opens it beside the focused element, so hover detail is not mouse-only.
+ * A glass tip beside the hovered (or focused) element. It flips at the screen edges and glides between targets.
+ * It doesn't follow the cursor: a moving backdrop blur is re-rendered over the video every frame, and stutters.
  */
 export function useHoverTip() {
   const [content, setContent] = useState<ReactNode>(null)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const at = useRef({ x: 0, y: 0 })
+  const anchor = useRef<DOMRect | null>(null)
+  const shown = useRef(false)
   // Leaving a target closes the tip only after a beat, so crossing the gap to the next bar or cell swaps the
   // content instead of flickering it shut and open again.
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined)
   const close = () => {
     clearTimeout(closing.current)
-    closing.current = setTimeout(() => setOpen(false), 120)
+    closing.current = setTimeout(() => {
+      shown.current = false
+      setOpen(false)
+    }, 120)
   }
 
-  const place = () => {
+  // Right of the target, top-aligned; flips left and stays on screen. `snap` skips the glide.
+  const place = (snap = false) => {
     const el = ref.current
-    if (!el) return
-    const { x, y } = at.current
+    const r = anchor.current
+    if (!el || !r) return
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const tx = x + 18 + w > innerWidth - 8 ? x - w - 18 : x + 18
-    const ty = y + 18 + h > innerHeight - 8 ? y - h - 18 : y + 18
-    el.style.translate = `${Math.max(8, tx)}px ${Math.max(8, ty)}px`
+    const x = r.right + 14 + w > innerWidth - 8 ? r.left - w - 14 : r.right + 14
+    const y = Math.min(r.top, innerHeight - h - 8)
+    if (snap) el.style.transition = 'none'
+    el.style.translate = `${Math.max(8, x)}px ${Math.max(8, y)}px`
+    if (snap) {
+      void el.offsetWidth
+      el.style.transition = ''
+    }
   }
-  useLayoutEffect(place, [content])
+  useLayoutEffect(() => place(), [content])
 
-  const show = (x: number, y: number, render: () => ReactNode) => {
+  const show = (target: Element, render: () => ReactNode) => {
     clearTimeout(closing.current)
-    at.current = { x, y }
+    anchor.current = target.getBoundingClientRect()
+    place(!shown.current) // a fresh tip appears in place; an open one glides to the new target
+    shown.current = true
     setContent(render())
     setOpen(true)
   }
+  // While a list scrolls under a still cursor, cells keep firing enter: stay shut until it settles.
+  const quiet = useRef(0)
+  const hide = () => {
+    quiet.current = performance.now() + 200
+    clearTimeout(closing.current)
+    shown.current = false
+    setOpen(false)
+  }
   const bind = (render: () => ReactNode) => ({
-    onPointerEnter: (e: PointerEvent) => show(e.clientX, e.clientY, render),
-    onPointerMove: (e: PointerEvent) => {
-      at.current = { x: e.clientX, y: e.clientY }
-      place()
-    },
+    onPointerEnter: (e: PointerEvent) => performance.now() > quiet.current && show(e.currentTarget, render),
     onPointerLeave: close,
-    onFocus: (e: FocusEvent<Element>) => {
-      const r = e.currentTarget.getBoundingClientRect()
-      show(r.right - 12, r.top, render)
-    },
+    onFocus: (e: FocusEvent<Element>) => show(e.currentTarget, render),
     onBlur: close,
   })
 
@@ -115,7 +128,7 @@ export function useHoverTip() {
     </div>,
     document.body,
   )
-  return { bind, node }
+  return { bind, node, hide }
 }
 
 // ---- building blocks --------------------------------------------------------

@@ -10,10 +10,15 @@ let timer: ReturnType<typeof setInterval> | undefined
 
 async function pull() {
   try {
-    const res = await fetch('/events.json', { cache: 'no-store' })
+    const [res, prefs] = await Promise.all([
+      fetch('/events.json', { cache: 'no-store' }),
+      // public/calendars.json (gitignored, optional): { "hide": ["Calendar name"] } keeps shared calendars off the board.
+      fetch('/calendars.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
     if (!res.ok) return
     const data = (await res.json()) as { events: (Omit<CalEvent, 'start' | 'end'> & { start: string; end: string })[] }
-    events = data.events.map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))
+    const hide: unknown[] = Array.isArray(prefs?.hide) ? prefs.hide : []
+    events = data.events.filter((e) => !hide.includes(e.calendar)).map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))
     subs.forEach((cb) => cb())
   } catch {
     // Network or bad JSON: keep the last good list.

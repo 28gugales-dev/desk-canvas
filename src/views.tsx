@@ -364,48 +364,78 @@ export function Week({ now }: { now: Date }) {
 
 // ---- month ------------------------------------------------------------------
 
+// Months either side of today that the Month view lays out as one scroll of weeks.
+const MONTHS_BACK = 6
+const MONTHS_AHEAD = 12
+
 export function Month({ now }: { now: Date }) {
   const { tasks, habits } = useStore()
   const allEvents = useEvents()
-  const [offset, setOffset] = useState(0)
   const tip = useHoverTip()
-  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1)
-  const gridStart = startOfWeek(first)
-  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  const weeks = Math.ceil(((first.getDay() + 6) % 7 + daysInMonth) / 7)
-  const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(gridStart, i))
+  const scroller = useRef<HTMLDivElement>(null)
   const today = dayKey(now)
+  const home = new Date(now.getFullYear(), now.getMonth(), 1)
+  const [focus, setFocus] = useState(home) // the month in the middle of the view: title and dimming follow it
+  const gridStart = startOfWeek(new Date(home.getFullYear(), home.getMonth() - MONTHS_BACK, 1))
+  const last = new Date(home.getFullYear(), home.getMonth() + MONTHS_AHEAD + 1, 0)
+  const cells = Array.from({ length: Math.ceil((last.getTime() - gridStart.getTime()) / 864e5 / 7 + 1) * 7 }, (_, i) =>
+    addDays(gridStart, i),
+  )
+
+  const scrollTo = (month: Date, smooth: boolean) => {
+    const el = scroller.current
+    const cell = el?.querySelector<HTMLElement>(`[data-day="${dayKey(month)}"]`)
+    if (!el || !cell) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: cell.offsetTop, behavior: smooth && !reduce ? 'smooth' : 'instant' })
+  }
+  useLayoutEffect(() => scrollTo(home, false), []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onScroll = () => {
+    tip.hide()
+    const el = scroller.current
+    const rows = el?.children
+    if (!el || !rows || rows.length < 8) return
+    const rowH = (rows[7] as HTMLElement).offsetTop - (rows[0] as HTMLElement).offsetTop
+    const row = Math.floor((el.scrollTop + el.clientHeight / 2) / rowH)
+    const mid = addDays(gridStart, row * 7 + 3)
+    if (mid.getMonth() !== focus.getMonth() || mid.getFullYear() !== focus.getFullYear())
+      setFocus(new Date(mid.getFullYear(), mid.getMonth(), 1))
+  }
 
   return (
     <div className="page">
       <ViewHead
-        title={fmt(first, { month: 'long' })}
-        sub={String(first.getFullYear())}
-        nav={(s) => setOffset((o) => (s === 0 ? 0 : o + s))}
+        title={fmt(focus, { month: 'long' })}
+        sub={String(focus.getFullYear())}
+        nav={(s) => scrollTo(s === 0 ? home : new Date(focus.getFullYear(), focus.getMonth() + s, 1), true)}
       />
       <div className="tile capture-tile">
         <Capture />
       </div>
-      <div className="month" style={{ '--weeks': weeks } as CSSProperties}>
+      <div className="month-dows">
         {cells.slice(0, 7).map((d) => (
           <div key={'h' + d.getDay()} className="kicker month-dow">
             {fmt(d, { weekday: 'short' })}
           </div>
         ))}
+      </div>
+      <div className="month" ref={scroller} onScroll={onScroll}>
         {cells.map((d) => {
           const k = dayKey(d)
           const list = tasksOn(tasks, k)
           const evs = eventsOn(allEvents, k)
-          const out = d.getMonth() !== first.getMonth()
+          const out = d.getMonth() !== focus.getMonth()
           return (
             <div
               key={k}
+              data-day={k}
               className={`month-cell${out ? ' out' : ''}${k === today ? ' today' : ''}${k > today ? ' future' : ''}${list.length || evs.length ? ' has' : ''}`}
               tabIndex={0}
               {...tilt(6)}
               {...tip.bind(() => <DayTip day={d} tasks={tasks} habits={habits} />)}
             >
-              <span className="month-num">{d.getDate()}</span>
+              <span className="month-num">{d.getDate() === 1 ? fmt(d, { month: 'short', day: 'numeric' }) : d.getDate()}</span>
               <div className="chips">
                 {evs.slice(0, 3).map((e) => (
                   <button

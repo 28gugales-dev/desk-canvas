@@ -67,11 +67,11 @@ After `pnpm install:wallpaper` the running wallpaper keeps the old page until it
 | `src/App.tsx` | Shell: backdrop (aurora or video), masthead with the view nav and toolbar, wallpaper picker, keys 1–5 and `/` |
 | `src/store.ts` | The data store: `useSyncExternalStore` over `localStorage`, cross-tab sync, types `Task`/`Habit`/`List`, all actions and selectors, date helpers (`dayKey`, `fmt`, `startOfWeek`…) |
 | `src/parse.ts` | `parseCapture()`: chrono-node natural-language dates plus repeat rules; `nextDue()` |
-| `src/views.tsx` | Today (bento grid, incl. the `MiniMonth` square calendar), Week, Month, History |
+| `src/views.tsx` | Today (bento grid, incl. the `MiniMonth` square calendar), Week, Month (one scroll of weeks, 6 months back to 12 ahead), History |
 | `src/widgets.tsx` | Tile, TaskRow, Capture, Alerts, Lists, Habits tracker, ReminderRows, DayTip, `useHoverTip` (portal glass tooltip) |
 | `src/health.tsx`, `src/health-data.ts` | Health tile (rings, KPIs, Today/Week tabs); metric list, goals, parsing of `/health.json` |
 | `src/plan.tsx` | Plan tile: today's block and daily steps from `public/plan.json` (gitignored, personal; no file, no tile). Ticks live in the store |
-| `src/calendar.ts` | One shared poller for `/events.json`; `eventsOn(day)`, `eventTime()` |
+| `src/calendar.ts` | One shared poller for `/events.json`; `eventsOn(day)`, `eventTime()`. Optional gitignored `public/calendars.json` `{ "hide": [names] }` drops shared calendars |
 | `src/canvas.tsx`, `src/cards.tsx` | React Flow board: note / todo / image / project / section nodes, eased wheel zoom, section drag-carry, paste/drop images |
 | `src/wallpapers.ts` | Loads `public/wallpapers/index.json` |
 | `src/index.css` | Tokens (dark and light), glass, shell, nav, and the `:root[data-wall]` wallpaper-mode overrides (feathered blur halos) |

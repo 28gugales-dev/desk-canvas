@@ -141,7 +141,7 @@ button {
   box-shadow: var(--glass-shadow);
 }
 
-/* Cursor-following tip (useHoverTip). Position comes from `translate`, the pop from `transform`. */
+/* Hover tip beside its target (useHoverTip). Position comes from `translate`, the pop from `transform`. */
 .tip {
   position: fixed;
   top: 0;
@@ -156,7 +156,7 @@ button {
   transition:
     opacity 0.16s ease-out,
     transform 0.3s var(--spring),
-    translate 0.09s ease-out,
+    translate 0.22s var(--ease),
     visibility 0s 0.16s;
 }
 .tip.on {
